@@ -77,13 +77,13 @@ Prepare the original-side cohort without model calls:
 ```bash
 git clone https://github.com/Chenghao-Zhang/ACPBench.git acpbench-parity
 cd acpbench-parity
-git checkout 10fe9de53eb9fcdaa80350ff98ece757c3307c9e
+git checkout ca730a5b8950c61a0b9750464d011f6286fc76e5
 uv run --python 3.12 --with jinja2==3.1.6 --with PyYAML==6.0.2 python harbor_parity/prepare.py --split parity --output-dir inputs
 ```
 
 Use the fork's `harbor_parity/README.md` for container build, runner arguments, and scoring commands. Supply the agreed settings explicitly before executing model runs.
 
-[Original-side preparation and scoring](https://github.com/Chenghao-Zhang/ACPBench/tree/10fe9de53eb9fcdaa80350ff98ece757c3307c9e/harbor_parity) are published with reproduction commands. They read the pinned upstream data and scorer directly, without importing the adapter. An isolated Codex runner is included and has passed offline orchestration controls. The HTTP Responses connection has been exercised with paired exploratory pilots; formal parity remains pending.
+[Original-side preparation and scoring](https://github.com/Chenghao-Zhang/ACPBench/tree/ca730a5b8950c61a0b9750464d011f6286fc76e5/harbor_parity) are published with reproduction commands. They read the pinned upstream data and scorer directly, without importing the adapter. An isolated Codex runner is included and has passed offline orchestration controls. The HTTP Responses connection has been exercised with paired exploratory pilots; formal parity remains pending.
 The proposed comparison uses the same pinned CLI agent, exact provider model ID, prompt, limits, and container environment on both sides, with upstream grading on the original side. Proposed configuration for team review: `codex@0.118.0`, `gpt-6-luna`, three runs per side, the same reasoning effort and inference settings, and a 1,800-second task timeout. This follows the matched CLI-agent approach used in the approved CanItEdit adapter. The contributor supplies API access; formal experiment settings still await team confirmation. Eight-task low-effort pilots scored 3/8 on each side, with three missing answer files per side. A postselected two-task medium-effort diagnostic scored 1/2 original and 0/2 Harbor, with missing files persisting. These diagnostics do not establish parity or reliable file output.
 
 The proposed subset has 104 tasks. Run paired sanity checks first, then one full paired subset run, then scale symmetrically to three runs per side. Record raw scores and mean ± sample SEM, preserving all attempts. The original-side runner is published above; final agreed reproduction commands and model results remain required before submission as ready for review.
@@ -92,10 +92,10 @@ The proposed subset has 104 tasks. Run paired sanity checks first, then one full
 
 - No test tasks are excluded.
 - The verifier pins `kstar-planner==1.6.0`. Version 1.4.1 lacks the `planner_error` and `unsolvable` result fields required by the current upstream scoring utilities. The newer compatible version fixes both valid planner fallbacks and malformed goals without changing the upstream scorer.
-- The added instruction is `Save your answer to /app/answer.txt.` Apply it identically on the original side during parity.
+- The added instruction is `Save your answer to /app/answer.txt.` It follows the final question; apply it identically on the original side during parity.
 - The two-shot benchmark prompt is retained; terminal-agent performance is not directly comparable to a single model-call paper result. Planner fallback and parser behavior remain upstream behavior.
 - Reference solutions and all grading dependencies are unavailable during ordinary agent execution.
-- All 1,040 generated oracle answers pass the pinned upstream scorer in Docker. The full Harbor oracle run passes 1,040/1,040 tasks with zero exceptions; task coverage and dataset checksums were audited. Formal parity and dataset publication remain pending.
+- All 1,040 generated oracle answers pass the pinned upstream scorer in Docker. The full Harbor oracle run passed 1,040/1,040 tasks with zero exceptions on the earlier prefix-instruction task revision; coverage and checksums were audited for that revision. The current revision moves only the added file-output instruction to the end, and requires refreshed validation. Formal parity and dataset publication remain pending.
 
 ## Installation / Prerequisites
 

@@ -115,7 +115,7 @@ class ACPBenchHardAdapter:
             ]
             prompt = "\n\n".join(examples + [template.render(**record)])
             (target / "instruction.md").write_text(
-                "Save your answer to /app/answer.txt.\n\n" + prompt + "\n"
+                prompt + "\n\nSave your answer to /app/answer.txt.\n"
             )
             task_config = (
                 (target / "task.toml").read_text().replace("{task_id}", task_id)
