@@ -20,16 +20,18 @@
       {
         "split": "test",
         "adapted_benchmark_size": 1040,
-        "parity_benchmark_size": 0,
-        "parity_sampling_rate": 0,
+        "parity_benchmark_size": 104,
+        "parity_sampling_rate": 0.1,
         "registry_benchmark_size": 0,
         "added_agents": [
           "None"
         ],
-        "parity_matching_agents": [],
+        "parity_matching_agents": [
+          "codex@0.118.0"
+        ],
         "parity_unmatching_agents": [],
         "parity_costs": null,
-        "notes": "Parity pending team coordination; proposed subset: 104 tasks. Dataset not yet registered."
+        "notes": "Three runs per side on 104 tasks covering eight categories and thirteen domains. All 624 trials scored. Two provider rate-limit attempts were retried. All 312 Harbor scores matched independent upstream regrading."
       }
     ]
   }

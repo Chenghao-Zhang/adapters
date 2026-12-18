@@ -1,6 +1,5 @@
 # ACPBench-Hard → Harbor
 
-> Working documentation draft. The contributor must author the final README before review.
 
 ## Overview
 
@@ -68,34 +67,59 @@ Use `--source-dir /path/to/upstream` to avoid a download, `--limit 5` for a smok
 
 ## Comparison with Original Benchmark (Parity)
 
-Formal parity has not run; exploratory pilots are described below. `parity_experiment.json` is intentionally empty; this is not a completed parity claim.
+The formal experiment uses Codex CLI 0.118.0 and the provider model ID `gpt-6-luna`, with low reasoning effort, disabled web search, and a 1,800-second task timeout on both sides. The cohort contains 104 tasks, with three independent runs per side.
 
-Adapter PR: https://github.com/harbor-index/adapters/pull/55. Generated dataset draft: https://github.com/harbor-framework/harbor-datasets/pull/317. Dataset publication and parity upload remain pending.
+Both sides receive byte-identical task prompts, including the file-output instruction, and use the same CLI flags. Original-side preparation and scoring run independently of the adapter, using the pinned upstream data and evaluator. Agent containers have one CPU and 2 GiB memory, and cannot access reference answers or verifier data. Formal runs use the same preinstalled Codex image on both sides. Experiment-only task copies specify this image; the contributed task prompts, graders, and resource limits are unchanged. Harbor checks the installed Codex version before skipping installation. Initial sanity runs used separate installation paths and are not formal results.
 
-Prepare the original-side cohort without model calls:
+[Original-side runner and reproduction instructions](https://github.com/Chenghao-Zhang/ACPBench/tree/2ec9486daf4747444832aa952aaee2935e9260e1/harbor_parity).
+
+Prepare the independent original cohort and build the shared image from the linked runner revision:
 
 ```bash
 git clone https://github.com/Chenghao-Zhang/ACPBench.git acpbench-parity
 cd acpbench-parity
-git checkout ca730a5b8950c61a0b9750464d011f6286fc76e5
-uv run --python 3.12 --with jinja2==3.1.6 --with PyYAML==6.0.2 python harbor_parity/prepare.py --split parity --output-dir inputs
+git checkout 2ec9486daf4747444832aa952aaee2935e9260e1
+python harbor_parity/prepare.py --split parity --output-dir inputs
+docker build --build-arg CODEX_VERSION=0.118.0 \
+  -t planning-parity-codex:0.118.0-matched harbor_parity
+python harbor_parity/run_codex.py --inputs inputs/inputs.json \
+  --output-dir original-run-1 --image planning-parity-codex:0.118.0-matched \
+  --codex-version 0.118.0 --model gpt-6-luna --reasoning-effort low \
+  --web-search disabled --answer-file answer.txt --timeout 1800
 ```
 
-Use the fork's `harbor_parity/README.md` for container build, runner arguments, and scoring commands. Supply the agreed settings explicitly before executing model runs.
+Input preparation requires `jinja2==3.1.6` and `PyYAML==6.0.2`. Set `OPENAI_API_KEY` and, for a custom endpoint, `OPENAI_BASE_URL` in the process environment. Use a fresh output directory for each round. The command above illustrates one original-side round; the evidence bundle includes the serial driver, its 65-second task pacing, and the exact Harbor configuration. Score saved answers with the linked runner's `score.py` and its documented evaluator dependencies.
 
-[Original-side preparation and scoring](https://github.com/Chenghao-Zhang/ACPBench/tree/ca730a5b8950c61a0b9750464d011f6286fc76e5/harbor_parity) are published with reproduction commands. They read the pinned upstream data and scorer directly, without importing the adapter. An isolated Codex runner is included and has passed offline orchestration controls. The HTTP Responses connection has been exercised with paired exploratory pilots; formal parity remains pending.
-The proposed comparison uses the same pinned CLI agent, exact provider model ID, prompt, limits, and container environment on both sides, with upstream grading on the original side. Proposed configuration for team review: `codex@0.118.0`, `gpt-6-luna`, three runs per side, the same reasoning effort and inference settings, and a 1,800-second task timeout. This follows the matched CLI-agent approach used in the approved CanItEdit adapter. The contributor supplies API access; formal experiment settings still await team confirmation. Eight-task low-effort pilots scored 3/8 on each side, with three missing answer files per side. A postselected two-task medium-effort diagnostic scored 1/2 original and 0/2 Harbor, with missing files persisting. These diagnostics do not establish parity or reliable file output.
+Execution proceeds from paired sanity checks to one full run per side, then three runs per side. API-consuming trials run serially with a 65-second gap between tasks. A normal completion with an incorrect or missing answer scores zero. Execution failures, timeouts, and verifier failures remain unscored until investigated; each retried attempt retains its own artifacts. Confirmed API rate-limit failures are retried and excluded from the accuracy denominator; a completed replacement is required for each affected task and round. Successfully scored answers are not retried to improve scores.
 
-The proposed subset has 104 tasks. Run paired sanity checks first, then one full paired subset run, then scale symmetrically to three runs per side. Record raw scores and mean ± sample SEM, preserving all attempts. The original-side runner is published above; final agreed reproduction commands and model results remain required before submission as ready for review.
+### Formal results
+
+All 104 tasks completed three runs per side (624 scored trials). Original correct counts were 42/104, 43/104, and 38/104; Harbor counts were 40/104, 43/104, and 41/104.
+
+| Agent | Model | Metric | Runs | Dataset Size | Original (mean ± SEM) | Harbor (mean ± SEM) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Codex CLI 0.118.0 | gpt-6-luna (low) | Accuracy | 3 per side | 104 of 1040 | 39.42% ± 1.47 pp | 39.74% ± 0.85 pp |
+
+Harbor's mean is 0.32 percentage points higher. Run-score ranges overlap (original 36.54–41.35%; Harbor 38.46–41.35%), meeting the documented range criterion. Original trials saved 305/312 answer files; Harbor saved 307/312. Normal missing-file completions score zero and were not retried.
+
+Two API rate-limit attempts were retained as unscored infrastructure failures, then replaced by completed retries for the same task and round. There are 624 unique scored trials and 626 retained attempts. All 312 Harbor scores matched independent upstream regrading. All 312 paired initial sessions matched apart from automatically injected dates in 93 pairs. Per-task results and disagreements are retained in the evidence bundle; aggregate parity does not imply identical answers on every task.
+
+[Published parity and oracle evidence](https://huggingface.co/datasets/oBluemist/acpbench-hard-parity-evidence/tree/46e52155bb12775434ad97b390c302cb065fe2d6/adapters/acpbench-hard) · [Adapter PR](https://github.com/harbor-index/adapters/pull/55) · [Dataset PR](https://github.com/harbor-framework/harbor-datasets/pull/317)
 
 ## Notes & Caveats
+
+- Sessions span UTC midnight: some first-round pairs have different automatically injected current-date context (2026-11-30 versus 2026-12-01). The raw session comparison retains these differences. The audit of completed pairs has found no remaining differences after normalizing only the injected date; the final audit covers all 312 pairs, with 93 date-only differences. Task prompts and configured agent settings are unchanged.
+
+- In the first original-side formal run, all 13 areach answers included both few-shot example answers in addition to the final answer and received zero from the unchanged upstream scorer. Files were saved for all 13. In the complete first Harbor areach round, all 13 saved answers and 12 also copied both example answers; all 13 scored zero. In the second round, both sides again saved all 13 areach answers and scored zero; 12 original-side answers and 11 Harbor answers included both example answers. The third round also scored 0/13 on both sides, with all files saved. Across all three rounds, both sides saved 39/39 areach answers and scored 0/39. These category-level comparisons do not establish cross-harness equivalence and are not a reason to rewrite submitted answers.
+
+- Some normally completed sessions return an answer in chat without writing `/app/answer.txt`; these receive zero and are not retried. This occurred on both sides in round one. In Harbor round two, `acpbench-hard-land-2708267893979694827` returned `(clear tile_7)` with no tool calls and no answer file. The session did not report an infrastructure error. In original round three, `acpbench-hard-land-n2409802757353088814` likewise completed normally, returned `None` in chat, and made no tool calls or answer file. It scored zero without a retry. In Harbor round three, `acpbench-hard-nexta-n8286349639687507820` returned `(go_to_location agent1 location5 location6 sinkbasin1)` in chat without tool calls or an answer file; it likewise scored zero without a retry. Across all three rounds, seven original and five Harbor trials completed without saving an answer; all scored zero.
 
 - No test tasks are excluded.
 - The verifier pins `kstar-planner==1.6.0`. Version 1.4.1 lacks the `planner_error` and `unsolvable` result fields required by the current upstream scoring utilities. The newer compatible version fixes both valid planner fallbacks and malformed goals without changing the upstream scorer.
 - The added instruction is `Save your answer to /app/answer.txt.` It follows the final question; apply it identically on the original side during parity.
 - The two-shot benchmark prompt is retained; terminal-agent performance is not directly comparable to a single model-call paper result. Planner fallback and parser behavior remain upstream behavior.
 - Reference solutions and all grading dependencies are unavailable during ordinary agent execution.
-- All 1,040 generated oracle answers pass the pinned upstream scorer in Docker. The full Harbor oracle run passed 1,040/1,040 tasks with zero exceptions on the earlier prefix-instruction task revision; coverage and checksums were audited for that revision. The current revision moves only the added file-output instruction to the end, and requires refreshed validation. Formal parity and dataset publication remain pending.
+- The December 1 Harbor oracle run used the final prompt and passed all 1,040 tasks with zero exceptions. All 1,040 instructions match the regenerated dataset. The subsequent verifier update scores invalid UTF-8 answers as incorrect.
 
 ## Installation / Prerequisites
 
@@ -113,7 +137,7 @@ Python 3.12+, `uv`, Git, Docker with Compose, and Harbor 0.27.0 (the development
 See the upstream repository for the original BibTeX citation. Kokel, Katz, Srinivas, and Sohrabi. ACPBench Hard: Unrestrained Reasoning about Action, Change, and Planning. ICLR 2026.
 
 ```bibtex
-@inproceedings{kokel2026acphard
+@inproceedings{kokel2026acphard,
   author       = {Harsha Kokel and
                   Michael Katz and
                   Kavitha Srinivas and
