@@ -61,6 +61,11 @@ class ACPBenchHardAdapter:
             self.generate(source)
 
     def generate(self, source):
+        def pinned_file(path):
+            return subprocess.check_output(
+                ["git", "-C", str(source), "show", f"{UPSTREAM_REVISION}:{path}"]
+            )
+
         records = []
         for category in (
             "app",
@@ -76,12 +81,11 @@ class ACPBenchHardAdapter:
                 category, category
             )
             config = yaml.safe_load(
-                (source / f"configs/tasks/acp_gen_chat/{config_name}.yaml").read_text()
+                pinned_file(f"configs/tasks/acp_gen_chat/{config_name}.yaml")
             )
-            with gzip.open(
-                source / f"dataset/{category}/test.gen.json.gz", "rt"
-            ) as stream:
-                data = json.load(stream)
+            data = json.loads(
+                gzip.decompress(pinned_file(f"dataset/{category}/test.gen.json.gz"))
+            )
             for index, record in enumerate(data):
                 task_id = (
                     f"acpbench-hard-{category}-{str(record['id']).replace('-', 'n')}"
