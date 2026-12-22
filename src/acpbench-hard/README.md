@@ -65,6 +65,8 @@ uv run acpbench-hard --split parity --output-dir ../../datasets/acpbench-hard-pa
 
 Use `--source-dir /path/to/upstream` to avoid a download, `--limit 5` for a smoke test, and `--task-ids <id> ...` for particular tasks. Existing task directories are only replaced with `--overwrite`.
 
+The historical original-side scoring container had no explicit CPU quota. Upstream planning calls use internal timeouts of 3 or 5 seconds, so scoring can depend on available resources. An offline audit reran the original scorer on all 312 saved Harbor trials with Docker limits of one CPU and 2 GiB. All 312 rewards matched the recorded Harbor rewards. The historical run did not record a separate per-call planner timeout count.
+
 The provider exposed the model alias `gpt-6-luna`. A dated snapshot identifier was unavailable in the recorded experiment configuration.
 
 ## Comparison with Original Benchmark (Parity)
