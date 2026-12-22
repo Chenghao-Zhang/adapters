@@ -27,9 +27,11 @@
           "None"
         ],
         "parity_matching_agents": [
-          "codex@0.118.0"
+          "codex@0.118.0+gpt-6-luna"
         ],
-        "parity_unmatching_agents": [],
+        "parity_unmatching_agents": [
+          "None"
+        ],
         "parity_costs": null,
         "notes": "Three runs per side on 104 tasks covering eight categories and thirteen domains. All 624 trials scored. Two provider rate-limit attempts were retried. All 312 Harbor scores matched independent upstream regrading."
       }
