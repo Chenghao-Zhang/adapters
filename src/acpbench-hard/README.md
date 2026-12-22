@@ -17,7 +17,7 @@ Prompts use the upstream `configs/tasks/acp_gen_chat` templates and their first 
 - Required CLI flags: `--output-dir`, `--limit`, `--overwrite`, and `--task-ids`.
 - `--source-dir` accepts a local checkout at the pinned revision; otherwise the adapter checks out that revision in a temporary directory.
 - `--split parity` selects every tenth source instance (104 tasks), preserving upstream order within every reasoning category.
-- Agent images contain no hidden labels or solutions. Harbor collects only `/app/answer.txt` for the independent verifier.
+- Agent images contain no hidden labels or solutions. The formal runs allowed outbound network access. Reference answers are publicly available in the upstream dataset. Harbor collects only `/app/answer.txt` for the independent verifier.
 - Oracle scripts copy the generated reference answer into the same output file agents use.
 
 ## Generated Task Structure
@@ -65,11 +65,13 @@ uv run acpbench-hard --split parity --output-dir ../../datasets/acpbench-hard-pa
 
 Use `--source-dir /path/to/upstream` to avoid a download, `--limit 5` for a smoke test, and `--task-ids <id> ...` for particular tasks. Existing task directories are only replaced with `--overwrite`.
 
+The provider exposed the model alias `gpt-6-luna`. A dated snapshot identifier was unavailable in the recorded experiment configuration.
+
 ## Comparison with Original Benchmark (Parity)
 
 The formal experiment uses Codex CLI 0.118.0 and the provider model ID `gpt-6-luna`, with low reasoning effort, disabled web search, and a 1,800-second task timeout on both sides. The cohort contains 104 tasks, with three independent runs per side.
 
-Both sides receive byte-identical task prompts, including the file-output instruction, and use the same CLI flags. Original-side preparation and scoring run independently of the adapter, using the pinned upstream data and evaluator. Agent containers have one CPU and 2 GiB memory, and cannot access reference answers or verifier data. Formal runs use the same preinstalled Codex image on both sides. Experiment-only task copies specify this image; the contributed task prompts, graders, and resource limits are unchanged. Harbor checks the installed Codex version before skipping installation. Initial sanity runs used separate installation paths and are not formal results.
+Both sides receive byte-identical task prompts, including the file-output instruction, and use the same CLI flags. Original-side preparation and scoring run independently of the adapter, using the pinned upstream data and evaluator. Agent containers have one CPU and 2 GiB memory, and receive no reference answers or verifier data through local mounts. Formal runs use the same preinstalled Codex image on both sides. Experiment-only task copies specify this image; the contributed task prompts, graders, and resource limits are unchanged. Harbor checks the installed Codex version before skipping installation. Initial sanity runs used separate installation paths and are not formal results.
 
 [Original-side runner and reproduction instructions](https://github.com/Chenghao-Zhang/ACPBench/tree/2ec9486daf4747444832aa952aaee2935e9260e1/harbor_parity).
 
@@ -110,7 +112,7 @@ Two API rate-limit attempts were retained as unscored infrastructure failures, t
 
 - Sessions span UTC midnight: some first-round pairs have different automatically injected current-date context (2026-11-30 versus 2026-12-01). The raw session comparison retains these differences. The audit of completed pairs has found no remaining differences after normalizing only the injected date; the final audit covers all 312 pairs, with 93 date-only differences. Task prompts and configured agent settings are unchanged.
 
-- In the first original-side formal run, all 13 areach answers included both few-shot example answers in addition to the final answer and received zero from the unchanged upstream scorer. Files were saved for all 13. In the complete first Harbor areach round, all 13 saved answers and 12 also copied both example answers; all 13 scored zero. In the second round, both sides again saved all 13 areach answers and scored zero; 12 original-side answers and 11 Harbor answers included both example answers. The third round also scored 0/13 on both sides, with all files saved. Across all three rounds, both sides saved 39/39 areach answers and scored 0/39. These category-level comparisons do not establish cross-harness equivalence and are not a reason to rewrite submitted answers.
+- In the first original-side formal run, all 13 areach answers included both few-shot example answers in addition to the final answer and received zero from the unchanged upstream scorer. Files were saved for all 13. In the complete first Harbor areach round, all 13 saved answers and 12 also copied both example answers; all 13 scored zero. In the second round, both sides again saved all 13 areach answers and scored zero; 12 original-side answers and 11 Harbor answers included both example answers. The third round also scored 0/13 on both sides, with all files saved. Across all three rounds, both sides saved 39/39 areach answers and scored 0/39. The review of saved responses found both example answers in 37/39 original and 35/39 Harbor submissions. The scorer evaluates the complete submission, so these results reflect both reasoning and answer formatting. These category-level comparisons do not establish cross-harness equivalence and are not a reason to rewrite submitted answers.
 
 - Some normally completed sessions return an answer in chat without writing `/app/answer.txt`; these receive zero and are not retried. This occurred on both sides in round one. In Harbor round two, `acpbench-hard-land-2708267893979694827` returned `(clear tile_7)` with no tool calls and no answer file. The session did not report an infrastructure error. In original round three, `acpbench-hard-land-n2409802757353088814` likewise completed normally, returned `None` in chat, and made no tool calls or answer file. It scored zero without a retry. In Harbor round three, `acpbench-hard-nexta-n8286349639687507820` returned `(go_to_location agent1 location5 location6 sinkbasin1)` in chat without tool calls or an answer file; it likewise scored zero without a retry. Across all three rounds, seven original and five Harbor trials completed without saving an answer; all scored zero.
 
