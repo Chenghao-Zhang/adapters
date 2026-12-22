@@ -24,4 +24,4 @@ docker run --rm \
 
 The initial Harbor run using 1.4.1 was stopped after identifying that incompatibility; it is not final evidence. The replacement job is `acpbench-hard-oracle-full-v2`.
 
-The independent original-side preparation matches all 1,040 prompts and evaluator records. Its standalone scoring entry point also passes all 1,040 saved reference answers and scores all 1,040 missing answers as zero. `original-input-audit.json` records this audit and the scorer source hash. Model parity remains pending.
+The independent original-side preparation matches all 1,040 prompts and evaluator records. Its standalone scoring entry point also passes all 1,040 saved reference answers and scores all 1,040 missing answers as zero. `original-input-audit.json` records this audit and the scorer source hash. Formal parity covered 104 tasks, with three runs per side. See the [adapter report](../README.md) for run scores and linked evidence.
