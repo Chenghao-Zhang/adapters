@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 from pathlib import Path
 from evaluate_gen import GRAMMAR_FILE, get_grammar_task, get_parsed_answer
 from grammar.grammar_parser import ACPGrammarParser
@@ -45,5 +47,14 @@ for category in ("app", "areach", "just", "land", "nexta", "prog", "reach", "val
         )
         results.append(result)
         assert reward == expected, result
+# Exercise byte decoding through the verifier entry point in this disposable container.
+Path("/app/answer.txt").write_bytes(bytes([0xff]))
+reward_path = Path("/logs/verifier/reward.txt")
+reward_path.parent.mkdir(parents=True, exist_ok=True)
+reward_path.unlink(missing_ok=True)
+subprocess.run([sys.executable, "/tests/verify.py"], check=True)
+reward = float(reward_path.read_text())
+assert reward == 0.0
+results.append(dict(case="invalid_utf8", reward=reward, expected=0.0))
 Path("/results/acp-controls.json").write_text(json.dumps(results, indent=2) + "\n")
 print("Passed", len(results), "controls")
